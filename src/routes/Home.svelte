@@ -1,204 +1,393 @@
 <script>
     import { siteConfig } from "@/lib/data/site-config.js";
+    import {
+        getFeaturedGame,
+        getOtherGames,
+        getPrimaryAction,
+    } from "@/lib/data/games.js";
+
+    const featured = getFeaturedGame();
+    const otherGames = getOtherGames();
+    const featuredPrimary = featured ? getPrimaryAction(featured) : null;
 </script>
 
-<div class="home-container">
-    <!-- Hero Section -->
-    <section class="hero structured-block">
-        <div class="hero-desc">
+<div class="hub">
+    <section class="intro" aria-label="소개">
+        <div class="intro-lines">
             {#each siteConfig.hero.introText as line}
                 <p>{line}</p>
             {/each}
         </div>
-
-        <div class="hero-links">
-            {#each siteConfig.hero.links as link}
-                <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="social-link"
-                >
-                    <span class="link-name">{link.name}:</span>
-                    {link.icon}
-                </a>
-            {/each}
-        </div>
+        {#if siteConfig.hero.links?.length}
+            <div class="intro-links">
+                {#each siteConfig.hero.links as link}
+                    <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="intro-link"
+                    >
+                        <span class="intro-link-name">{link.name}:</span>
+                        <span class="intro-link-value">{link.icon}</span>
+                    </a>
+                {/each}
+            </div>
+        {/if}
     </section>
 
-    <!-- Featured Projects Section -->
-    <section class="featured-projects">
-        <h2 class="section-title structured-header">Featured Projects</h2>
+    <div class="hub-grid">
+        {#if featured}
+            <section class="featured" aria-labelledby="featured-game-title">
+                <h1 id="featured-game-title" class="featured-title">
+                    {featured.title}
+                </h1>
+                <p class="featured-summary">{featured.summary}</p>
 
-        <div class="projects-grid">
-            {#each siteConfig.featuredProjects as project}
-                <div class="project-card structured-block">
-                    <div class="project-image-wrapper">
-                        <!-- We use a placeholder image if it doesn't load or is a placeholder text, but here we just render img -->
+                {#if featured.image?.src}
+                    <figure class="featured-media">
                         <img
-                            src={project.imageUrl}
-                            alt={project.title}
-                            class="project-image"
+                            src={featured.image.src}
+                            alt={featured.image.alt || featured.title}
+                            class="featured-image"
                         />
-                    </div>
-                    <div class="project-info">
-                        <h3 class="project-title">{project.title}</h3>
-                        <p class="project-desc">{project.description}</p>
-                        <div class="project-tags">
-                            {#each project.tags as tag}
-                                <span class="tag">{tag}</span>
-                            {/each}
-                        </div>
+                    </figure>
+                {/if}
+
+                <div class="featured-actions">
+                    {#if featuredPrimary}
                         <a
-                            href={project.repoUrl}
+                            href={featuredPrimary.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="repo-link"
+                            class="play-cta"
                         >
-                            View Repository &rarr;
+                            {featuredPrimary.label}
                         </a>
-                    </div>
+                    {/if}
+                    {#if featured.projectUrl && featuredPrimary?.url !== featured.projectUrl}
+                        <a
+                            href={featured.projectUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="source-link"
+                        >
+                            소스 코드
+                        </a>
+                    {/if}
                 </div>
-            {/each}
-        </div>
-    </section>
+            </section>
+        {/if}
+
+        <aside class="other-games" aria-labelledby="other-games-heading">
+            <h2 id="other-games-heading" class="section-heading">다른 게임</h2>
+
+            {#if otherGames.length > 0}
+                <ul class="game-list">
+                    {#each otherGames as game (game.id)}
+                        {@const action = getPrimaryAction(game)}
+                        <li class="game-item">
+                            <div class="game-row">
+                                <span class="game-title">{game.title}</span>
+                                {#if action}
+                                    <a
+                                        href={action.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class={[
+                                            "game-action",
+                                            { "is-play": action.kind === "play" },
+                                        ]}
+                                    >
+                                        {action.label}
+                                    </a>
+                                {/if}
+                            </div>
+                            <p class="game-summary">{game.summary}</p>
+                            {#if game.image?.src}
+                                <figure class="game-thumb">
+                                    <img
+                                        src={game.image.src}
+                                        alt={game.image.alt || game.title}
+                                    />
+                                </figure>
+                            {/if}
+                        </li>
+                    {/each}
+                </ul>
+            {:else}
+                <p class="empty-note">등록된 다른 게임이 아직 없습니다.</p>
+            {/if}
+        </aside>
+    </div>
 </div>
 
 <style>
-    .home-container {
+    .hub {
         display: flex;
         flex-direction: column;
-        gap: 2rem;
+        gap: 2.25rem;
     }
 
-    /* Hero Section */
-    .hero {
-        text-align: left;
-    }
-
-    .hero-desc {
-        --hero-text-color: #8fae8f; /* 약간의 녹색이 들어간 부드러운 올리브/민트 톤의 연초록색 */
-        font-size: 1rem;
-        color: var(--hero-text-color);
-        line-height: 1;
-        font-weight: 500;
-        margin-bottom: 2rem;
-    }
-
-    .hero-desc p {
-        margin: 0 0 0.5rem 0;
-    }
-
-    .hero-links {
+    .intro {
         display: flex;
-        gap: 1.5rem;
-        flex-wrap: wrap;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border-color);
     }
 
-    .social-link {
-        font-size: 1rem;
+    .intro-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
         color: var(--accent-secondary);
-        display: flex;
-        gap: 0.5rem;
-        align-items: center;
+        font-size: 0.96rem;
+        line-height: 1.65;
     }
 
-    .social-link:hover {
+    .intro-lines p {
+        margin: 0;
+    }
+
+    .intro-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .intro-link {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+        color: var(--fg-muted);
+    }
+
+    .intro-link-name {
+        font-weight: 600;
+        color: var(--fg-color);
+    }
+
+    .intro-link-value {
+        border-bottom: 1px solid var(--border-strong);
+        padding-bottom: 0.05rem;
+    }
+
+    .intro-link:hover,
+    .intro-link:hover .intro-link-name {
         color: var(--accent-primary);
     }
 
-    .link-name {
-        color: var(--fg-muted);
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 0.85rem;
-        letter-spacing: 0.05em;
+    .intro-link:hover .intro-link-value {
+        border-bottom-color: var(--accent-primary);
     }
 
-    /* Projects Grid */
-    .projects-grid {
+    .hub-grid {
         display: grid;
-        grid-template-columns: 1fr;
-        gap: 2rem;
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        gap: 2.75rem;
+        align-items: start;
     }
 
-    /* Project Card */
-    .project-card {
+    /* Featured Game */
+    .featured {
         display: flex;
         flex-direction: column;
-        gap: 1.5rem;
-        padding: 0; /* Override structured-block padding to allow full-width image */
+        gap: 1.15rem;
+    }
+
+    .featured-title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        line-height: 1.28;
+        letter-spacing: -0.02em;
+        margin: 0;
+        color: var(--fg-color);
+    }
+
+    .featured-summary {
+        margin: 0;
+        font-size: 1rem;
+        color: var(--accent-secondary);
+        line-height: 1.7;
+        max-width: 56ch;
+    }
+
+    .featured-media {
+        margin: 0.35rem 0 0;
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-color);
         overflow: hidden;
     }
 
-    .project-image-wrapper {
+    .featured-image {
+        display: block;
         width: 100%;
+        height: auto;
         aspect-ratio: 16 / 9;
-        background-color: var(--bg-color); /* Fallback bg for missing images */
-        border-bottom: 1px solid var(--border-color);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .project-image {
-        width: 100%;
-        height: 100%;
         object-fit: cover;
     }
 
-    .project-info {
-        padding: 0 1.5rem 1.5rem 1.5rem;
+    .featured-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1.25rem;
+        margin-top: 0.5rem;
+    }
+
+    .play-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.72rem 1.45rem;
+        background-color: var(--accent-primary);
+        color: var(--accent-on-primary);
+        border: 1px solid var(--accent-primary);
+        border-radius: var(--radius);
+        font-weight: 600;
+        font-size: 0.96rem;
+        letter-spacing: 0.01em;
+    }
+
+    .play-cta:hover {
+        background-color: var(--accent-primary-hover);
+        border-color: var(--accent-primary-hover);
+        color: var(--accent-on-primary);
+    }
+
+    .source-link {
+        color: var(--fg-muted);
+        font-size: 0.94rem;
+        border-bottom: 1px solid var(--border-strong);
+        padding-bottom: 0.1rem;
+    }
+
+    .source-link:hover {
+        color: var(--fg-color);
+        border-bottom-color: var(--fg-color);
+    }
+
+    /* Other Games */
+    .other-games {
+        border-left: 1px solid var(--border-color);
+        padding-left: 2.25rem;
         display: flex;
         flex-direction: column;
         gap: 1rem;
     }
 
-    .project-title {
-        font-size: 1.5rem;
-        color: var(--accent-primary);
+    .section-heading {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 1.08rem;
         margin: 0;
-    }
-
-    .project-desc {
-        color: var(--fg-muted);
-        font-size: 0.95rem;
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    .project-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-
-    .tag {
-        font-size: 0.8rem;
-        color: var(--bg-color);
-        background-color: var(--fg-muted);
-        padding: 0.2rem 0.6rem;
-        border-radius: 4px;
-        font-weight: 600;
-    }
-
-    .repo-link {
-        margin-top: auto;
-        display: inline-block;
-        font-weight: bold;
-        color: var(--accent-primary);
-        text-transform: uppercase;
-        font-size: 0.9rem;
-        letter-spacing: 0.05em;
-    }
-
-    .repo-link:hover {
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid var(--border-color);
         color: var(--fg-color);
     }
 
-    @media (min-width: 768px) {
-        .projects-grid {
-            grid-template-columns: repeat(2, 1fr);
+    .game-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .game-item {
+        padding: 0.95rem 0;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .game-item:first-child {
+        padding-top: 0.25rem;
+    }
+
+    .game-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .game-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+    }
+
+    .game-title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--fg-color);
+    }
+
+    .game-action {
+        flex-shrink: 0;
+        font-size: 0.88rem;
+        color: var(--fg-muted);
+        border-bottom: 1px solid var(--border-strong);
+        padding-bottom: 0.05rem;
+    }
+
+    .game-action.is-play {
+        color: var(--accent-primary);
+        border-bottom-color: var(--accent-primary);
+        font-weight: 600;
+    }
+
+    .game-action:hover {
+        color: var(--accent-primary-hover);
+        border-bottom-color: var(--accent-primary-hover);
+    }
+
+    .game-summary {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--fg-muted);
+        line-height: 1.55;
+    }
+
+    .game-thumb {
+        margin: 0.5rem 0 0;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .game-thumb img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+    }
+
+    .empty-note {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--fg-muted);
+    }
+
+    @media (max-width: 768px) {
+        .hub {
+            gap: 1.75rem;
+        }
+
+        .hub-grid {
+            grid-template-columns: 1fr;
+            gap: 2.25rem;
+        }
+
+        .other-games {
+            border-left: none;
+            border-top: 1px solid var(--border-color);
+            padding-left: 0;
+            padding-top: 1.75rem;
         }
     }
 </style>

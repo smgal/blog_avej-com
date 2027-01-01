@@ -1,68 +1,77 @@
 <script>
-    import { getProjects } from "@/lib/data/projects.js";
-    import ProjectRow from "@/lib/components/ProjectRow.svelte";
+    import {
+        featuredGameId,
+        getGames,
+        getPrimaryAction,
+    } from "@/lib/data/games.js";
     import BackLink from "@/lib/components/BackLink.svelte";
 
-    const STATUS_ORDER = ["ACTIVE", "WIP", "STALE", "ARCHIVED"];
-
-    // Sort state. Default: active first, then by most-recent commit.
-    let sortKey = $state("status");
-
-    let projects = $derived.by(() => {
-        const all = [...getProjects()];
-        if (sortKey === "status") {
-            all.sort((a, b) => {
-                const s = STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status);
-                if (s !== 0) return s;
-                return b.lastCommit.localeCompare(a.lastCommit);
-            });
-        } else if (sortKey === "stars") {
-            all.sort((a, b) => b.stars - a.stars);
-        } else if (sortKey === "recent") {
-            all.sort((a, b) => b.lastCommit.localeCompare(a.lastCommit));
-        } else if (sortKey === "name") {
-            all.sort((a, b) => a.name.localeCompare(b.name));
-        }
-        return all;
-    });
-
-    const counts = {
-        total: getProjects().length,
-        active: getProjects().filter((p) => p.status === "ACTIVE").length,
-        wip: getProjects().filter((p) => p.status === "WIP").length,
-    };
+    const games = getGames();
 </script>
 
 <div class="page">
-    <div class="prompt">
-        <span class="dollar">$</span> ls -la projects/
-    </div>
+    <header class="page-header">
+        <h1 class="page-title">게임</h1>
+        <p class="page-desc">만들고 있는 게임과 웹 데모 목록입니다.</p>
+    </header>
 
-    <div class="summary">
-        total {counts.total} · active {counts.active} · wip {counts.wip}
-    </div>
+    <ul class="games-list">
+        {#each games as game (game.id)}
+            {@const primary = getPrimaryAction(game)}
+            <li class="game-entry">
+                <div class="entry-head">
+                    <div class="title-group">
+                        <h2 class="game-title">
+                            <a href={`#/projects/${game.id}`}>{game.title}</a>
+                        </h2>
+                        {#if game.id === featuredGameId}
+                            <span class="badge">대표작</span>
+                        {/if}
+                    </div>
 
-    <div class="controls">
-        <span class="ctrl-label">sort:</span>
-        {#each [ ["status", "status"], ["recent", "recent-commit"], ["stars", "stars"], ["name", "name"] ] as [key, label]}
-            <button
-                class="ctrl"
-                class:active={sortKey === key}
-                onclick={() => (sortKey = key)}
-            >
-                --{label}
-            </button>
+                    <div class="entry-links">
+                        {#if primary}
+                            <a
+                                href={primary.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class={[
+                                    "entry-link",
+                                    { "is-play": primary.kind === "play" },
+                                ]}
+                            >
+                                {primary.label}
+                            </a>
+                        {/if}
+                        {#if game.projectUrl && primary?.url !== game.projectUrl}
+                            <a
+                                href={game.projectUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="entry-link"
+                            >
+                                소스 코드
+                            </a>
+                        {/if}
+                    </div>
+                </div>
+
+                <p class="game-summary">{game.summary}</p>
+
+                {#if game.image?.src}
+                    <figure class="game-media">
+                        <img
+                            src={game.image.src}
+                            alt={game.image.alt || game.title}
+                        />
+                    </figure>
+                {/if}
+            </li>
         {/each}
-    </div>
-
-    <div class="list">
-        {#each projects as project}
-            <ProjectRow {project} />
-        {/each}
-    </div>
+    </ul>
 
     <div class="footer">
-        <BackLink to="/" />
+        <BackLink to="/" label="홈으로" />
     </div>
 </div>
 
@@ -70,55 +79,127 @@
     .page {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
-        max-width: 1000px;
+        gap: 2rem;
     }
 
-    .prompt {
-        font-family: var(--font-mono);
-        font-weight: bold;
-        color: var(--fg-color);
-    }
-    .dollar { color: var(--accent-primary); margin-right: 0.25rem; }
-
-    .summary {
-        color: var(--dim-color);
-        font-family: var(--font-mono);
-        font-size: 0.85rem;
-    }
-
-    .controls {
+    .page-header {
         display: flex;
-        gap: 0.75rem;
-        align-items: center;
-        font-family: var(--font-mono);
-        font-size: 0.9rem;
-        padding: 0.25rem 0;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding-bottom: 1rem;
         border-bottom: 1px solid var(--border-color);
     }
-    .ctrl-label { color: var(--dim-color); }
-    .ctrl {
-        background: none;
-        border: none;
-        color: var(--accent-secondary);
-        font-family: inherit;
-        font-size: inherit;
-        cursor: pointer;
-        padding: 0;
-    }
-    .ctrl:hover { color: var(--accent-primary); }
-    .ctrl.active {
+
+    .page-title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 1.65rem;
+        margin: 0;
         color: var(--fg-color);
-        font-weight: bold;
-        text-decoration: underline;
     }
 
-    .list {
+    .page-desc {
+        margin: 0;
+        color: var(--fg-muted);
+        font-size: 0.94rem;
+    }
+
+    .games-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
         display: flex;
         flex-direction: column;
     }
 
+    .game-entry {
+        padding: 1.25rem 0;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+    }
+
+    .game-entry:first-child {
+        padding-top: 0;
+    }
+
+    .entry-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .title-group {
+        display: flex;
+        align-items: baseline;
+        gap: 0.65rem;
+    }
+
+    .game-title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin: 0;
+    }
+
+    .badge {
+        font-size: 0.78rem;
+        color: var(--accent-primary);
+        border: 1px solid var(--accent-primary);
+        padding: 0.05rem 0.45rem;
+        border-radius: var(--radius);
+    }
+
+    .entry-links {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .entry-link {
+        font-size: 0.9rem;
+        color: var(--fg-muted);
+        border-bottom: 1px solid var(--border-strong);
+        padding-bottom: 0.05rem;
+    }
+
+    .entry-link.is-play {
+        color: var(--accent-primary);
+        border-bottom-color: var(--accent-primary);
+        font-weight: 600;
+    }
+
+    .entry-link:hover {
+        color: var(--accent-primary-hover);
+        border-bottom-color: var(--accent-primary-hover);
+    }
+
+    .game-summary {
+        margin: 0;
+        color: var(--accent-secondary);
+        font-size: 0.95rem;
+        max-width: 65ch;
+    }
+
+    .game-media {
+        margin: 0.5rem 0 0;
+        max-width: 560px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .game-media img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+    }
+
     .footer {
-        margin-top: 1rem;
+        margin-top: 0.5rem;
     }
 </style>

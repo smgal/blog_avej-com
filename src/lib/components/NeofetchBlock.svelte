@@ -32,7 +32,6 @@
     }
     .nf-k { color: var(--accent-secondary); }
     .nf-v { color: var(--fg-color); }
-    .nf-now .nf-v { color: var(--accent-primary); }
     .nf-quote {
         margin-top: 0.75rem;
         color: var(--dim-color);
