@@ -33,8 +33,7 @@
     .back-link:focus-visible {
         color: var(--accent-primary);
         border-color: var(--accent-primary);
-        background: rgba(255, 255, 255, 0.04);
-        outline: none;
+        background: var(--hover-bg);
     }
     .arrow {
         font-size: 1.1em;

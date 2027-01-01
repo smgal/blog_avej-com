@@ -1,55 +1,57 @@
 <script>
     import { router } from "@/lib/router.svelte.js";
-    import { getProject } from "@/lib/data/projects.js";
+    import { getGame, getPrimaryAction } from "@/lib/data/games.js";
     import BackLink from "@/lib/components/BackLink.svelte";
 
     let id = $derived(router.route.split("/").filter(Boolean).pop());
-    let project = $derived(getProject(id));
+    let game = $derived(getGame(id));
+    let primary = $derived(game ? getPrimaryAction(game) : null);
 </script>
 
 <div class="page">
-    {#if project}
-        <div class="prompt">
-            <span class="dollar">$</span> cat projects/{project.name}.md
-        </div>
-
+    {#if game}
         <header class="header">
-            <div class="title-row">
-                <span class="status status-{project.status.toLowerCase()}">
-                    [{project.status}]
-                </span>
-                <h1 class="name">{project.name}</h1>
-                <span class="stars">⭐ {project.stars}</span>
-            </div>
-            <p class="desc">{project.desc}</p>
+            <h1 class="title">{game.title}</h1>
+            <p class="summary">{game.summary}</p>
         </header>
 
-        <dl class="meta">
-            <div><dt>LANG</dt><dd>{project.lang}</dd></div>
-            <div><dt>LAST</dt><dd>{project.lastCommit}</dd></div>
-            <div><dt>TAGS</dt><dd>{project.tags.map((t) => "#" + t).join(" ")}</dd></div>
-            <div>
-                <dt>REPO</dt>
-                <dd><a href={project.repoUrl} target="_blank" rel="noopener">{project.repoUrl}</a></dd>
-            </div>
-        </dl>
+        {#if game.image?.src}
+            <figure class="media">
+                <img src={game.image.src} alt={game.image.alt || game.title} />
+            </figure>
+        {/if}
 
-        <div class="separator">==================================================</div>
-
-        <article class="body">
-            <p>{project.summary}</p>
-        </article>
-
-        <div class="separator">==================================================</div>
+        <div class="actions">
+            {#if primary}
+                <a
+                    href={primary.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class={["action-primary", { "is-play": primary.kind === "play" }]}
+                >
+                    {primary.label}
+                </a>
+            {/if}
+            {#if game.projectUrl && primary?.url !== game.projectUrl}
+                <a
+                    href={game.projectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="action-secondary"
+                >
+                    소스 코드
+                </a>
+            {/if}
+        </div>
 
         <div class="footer">
-            <BackLink to="/projects" />
+            <BackLink to="/projects" label="게임 목록으로" />
         </div>
     {:else}
         <div class="error-box">
-            <h2>404 — PROJECT NOT FOUND</h2>
-            <p>No entry for: {id}</p>
-            <BackLink to="/projects" label="back to projects" />
+            <h2>게임을 찾을 수 없습니다</h2>
+            <p>요청한 항목이 존재하지 않습니다: {id}</p>
+            <BackLink to="/projects" label="게임 목록으로" />
         </div>
     {/if}
 </div>
@@ -58,72 +60,107 @@
     .page {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
-        max-width: 900px;
-    }
-    .prompt {
-        font-family: var(--font-mono);
-        font-weight: bold;
-        color: var(--fg-color);
-    }
-    .dollar { color: var(--accent-primary); margin-right: 0.25rem; }
-
-    .header { display: flex; flex-direction: column; gap: 0.3rem; }
-    .title-row {
-        display: flex;
-        align-items: baseline;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-    }
-    .status { font-family: var(--font-mono); font-weight: bold; }
-    .status-active    { color: var(--accent-secondary); }
-    .status-wip       { color: var(--accent-primary); }
-    .status-stale     { color: var(--dim-color); }
-    .status-archived  { color: var(--dim-color); text-decoration: line-through; }
-
-    .name {
-        font-size: 1.5rem;
-        font-family: var(--font-mono);
-        margin: 0;
-        color: var(--fg-color);
-    }
-    .stars { color: var(--dim-color); font-family: var(--font-mono); }
-
-    .desc {
-        color: var(--accent-secondary);
-        margin: 0;
-        font-family: var(--font-mono);
+        gap: 1.5rem;
+        max-width: 720px;
     }
 
-    .meta {
-        font-family: var(--font-mono);
+    .header {
         display: flex;
         flex-direction: column;
-        gap: 0.2rem;
+        gap: 0.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .title {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        font-size: 1.85rem;
         margin: 0;
-    }
-    .meta > div { display: flex; gap: 0.75rem; }
-    .meta dt { color: var(--dim-color); width: 60px; margin: 0; }
-    .meta dd { margin: 0; color: var(--accent-secondary); }
-    .meta a { color: var(--accent-secondary); }
-    .meta a:hover { color: var(--accent-primary); }
-
-    .separator {
-        color: var(--dim-color);
-        margin: 0.5rem 0;
-        user-select: none;
+        color: var(--fg-color);
     }
 
-    .body {
-        font-family: var(--font-post);
-        line-height: 1.8;
+    .summary {
+        margin: 0;
+        font-size: 1rem;
+        color: var(--accent-secondary);
+        line-height: 1.7;
     }
 
-    .footer { margin-top: 0.5rem; }
+    .media {
+        margin: 0;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .media img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .action-primary {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.65rem 1.3rem;
+        border: 1px solid var(--fg-color);
+        color: var(--fg-color);
+        border-radius: var(--radius);
+        font-weight: 600;
+        font-size: 0.94rem;
+    }
+
+    .action-primary.is-play {
+        background-color: var(--accent-primary);
+        border-color: var(--accent-primary);
+        color: var(--accent-on-primary);
+    }
+
+    .action-primary.is-play:hover {
+        background-color: var(--accent-primary-hover);
+        border-color: var(--accent-primary-hover);
+        color: var(--accent-on-primary);
+    }
+
+    .action-secondary {
+        color: var(--fg-muted);
+        font-size: 0.94rem;
+        border-bottom: 1px solid var(--border-strong);
+        padding-bottom: 0.1rem;
+    }
+
+    .action-secondary:hover {
+        color: var(--fg-color);
+        border-bottom-color: var(--fg-color);
+    }
+
+    .footer {
+        margin-top: 0.75rem;
+    }
 
     .error-box {
-        border: 1px solid var(--accent-primary);
-        padding: 1rem;
-        color: var(--accent-primary);
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-color);
+        padding: 1.5rem;
+    }
+
+    .error-box h2 {
+        font-family: var(--font-serif);
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+    }
+
+    .error-box p {
+        margin: 0 0 1rem;
+        color: var(--fg-muted);
     }
 </style>

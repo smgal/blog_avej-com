@@ -3,7 +3,7 @@
     import { getPosts } from "@/lib/posts.js";
     import { parseMarkdown } from "@/lib/markdown.js";
     import BackLink from "@/lib/components/BackLink.svelte";
-    import "highlight.js/styles/base16/ros-pine-moon.css"; // A terminal-like modern theme
+    import "highlight.js/styles/github.css";
 
     let slug = $derived(router.route.split("/").filter(Boolean).pop());
     let post = $derived(getPosts().find((p) => p.slug === slug));
@@ -118,8 +118,8 @@
         font-style: italic;
     }
     :global(.post-content strong) {
-        color: #fff;
-        text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        color: var(--fg-color);
+        font-weight: 700;
     }
     :global(pre) {
         background: var(

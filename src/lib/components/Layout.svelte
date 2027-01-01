@@ -1,31 +1,46 @@
 <script>
   import { router } from "@/lib/router.svelte.js";
+  import { siteConfig } from "@/lib/data/site-config.js";
 
   let { children } = $props();
 
-  const links = [
-    { path: "/", label: "Home" },
-    { path: "/projects", label: "Projects" },
-    { path: "/posts", label: "Board" },
-    { path: "/about", label: "About" }
-  ];
+  let isGamesActive = $derived(
+    router.route === "/" || router.route.startsWith("/projects")
+  );
+  let isPostsActive = $derived(router.route.startsWith("/posts"));
+  let isAboutActive = $derived(router.route.startsWith("/about"));
 </script>
 
 <div class="layout-container">
-  <header class="navbar">
-    <div class="nav-content">
-      <div class="logo" onclick={() => router.navigate("/")}>
-        AVEJ.COM
-      </div>
-      <nav class="nav-links">
-        {#each links as link}
-          <button 
-            class="nav-btn {router.route === link.path || (router.route.startsWith('/posts') && link.path === '/posts') || (router.route.startsWith('/projects') && link.path === '/projects') ? 'active' : ''}" 
-            onclick={() => router.navigate(link.path)}
-          >
-            {link.label}
-          </button>
-        {/each}
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="#/">{siteConfig.siteName}</a>
+
+      <nav class="site-nav" aria-label="주요 메뉴">
+        <a
+          href="#/projects"
+          class={["nav-link", { active: isGamesActive }]}
+          aria-current={router.route.startsWith("/projects") ? "page" : undefined}
+        >
+          게임
+        </a>
+        <span class="nav-sep" aria-hidden="true">·</span>
+        <a
+          href="#/posts"
+          class={["nav-link", { active: isPostsActive }]}
+          aria-current={isPostsActive ? "page" : undefined}
+        >
+          개발 일지
+        </a>
+        <span class="nav-sep" aria-hidden="true">·</span>
+        <a
+          href={siteConfig.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nav-link"
+        >
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
@@ -34,9 +49,22 @@
     {@render children()}
   </main>
 
-  <footer class="footer">
-    <div class="footer-content">
-      &copy; {new Date().getFullYear()} smgal. All rights reserved.
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span>{siteConfig.siteName}</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>{siteConfig.author}</span>
+      </div>
+      <div class="footer-links">
+        <a
+          href="#/about"
+          class={["footer-link", { active: isAboutActive }]}
+          aria-current={isAboutActive ? "page" : undefined}
+        >
+          소개
+        </a>
+      </div>
     </div>
   </footer>
 </div>
@@ -46,89 +74,115 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-  }
-
-  .navbar {
-    background-color: var(--bg-color);
-    border-bottom: 1px solid var(--border-color);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-
-  .nav-content {
     max-width: var(--max-width);
     margin: 0 auto;
-    padding: 1rem 2rem;
+    padding: 0 2rem;
+  }
+
+  .site-header {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .header-inner {
+    padding: 1.5rem 0 1.15rem;
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
+    gap: 1.25rem;
+    flex-wrap: wrap;
   }
 
-  .logo {
+  .site-brand {
+    font-family: var(--font-serif);
     font-weight: 700;
-    font-size: 1.25rem;
-    color: var(--accent-primary);
-    cursor: pointer;
-    letter-spacing: 0.05em;
+    font-size: 1.15rem;
+    letter-spacing: 0.12em;
+    color: var(--fg-color);
   }
 
-  .nav-links {
+  .site-brand:hover {
+    color: var(--accent-primary);
+  }
+
+  .site-nav {
     display: flex;
-    gap: 1.5rem;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.94rem;
   }
 
-  .nav-btn {
-    background: none;
-    border: none;
+  .nav-sep {
+    color: var(--border-strong);
+    user-select: none;
+  }
+
+  .nav-link {
     color: var(--fg-muted);
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    cursor: pointer;
-    padding: 0.25rem 0;
-    transition: color 0.2s;
+    padding: 0.15rem 0;
   }
 
-  .nav-btn:hover {
-    color: var(--accent-primary);
+  .nav-link:hover {
+    color: var(--fg-color);
   }
 
-  .nav-btn.active {
-    color: var(--accent-primary);
-    border-bottom: 1px solid var(--accent-primary);
+  .nav-link.active {
+    color: var(--fg-color);
+    font-weight: 600;
   }
 
   .main-content {
     flex: 1;
-    max-width: var(--max-width);
-    margin: 0 auto;
-    padding: 3rem 2rem;
     width: 100%;
+    padding: 2.25rem 0 3.5rem;
   }
 
-  .footer {
+  .site-footer {
     border-top: 1px solid var(--border-color);
-    padding: 2rem;
     margin-top: auto;
   }
 
-  .footer-content {
-    max-width: var(--max-width);
-    margin: 0 auto;
+  .footer-inner {
+    padding: 1.25rem 0 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
     color: var(--fg-muted);
-    font-size: 0.85rem;
-    text-align: center;
+    font-size: 0.86rem;
   }
 
-  @media (max-width: 600px) {
-    .nav-content {
-      flex-direction: column;
-      gap: 1rem;
-      padding: 1rem;
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+
+  .footer-sep {
+    color: var(--border-strong);
+  }
+
+  .footer-link {
+    color: var(--fg-muted);
+  }
+
+  .footer-link:hover,
+  .footer-link.active {
+    color: var(--accent-primary);
+  }
+
+  @media (max-width: 640px) {
+    .layout-container {
+      padding: 0 1.25rem;
     }
-    
+
+    .header-inner {
+      padding: 1.2rem 0 1rem;
+      gap: 0.75rem;
+    }
+
     .main-content {
-      padding: 2rem 1rem;
+      padding: 1.75rem 0 2.75rem;
     }
   }
 </style>
