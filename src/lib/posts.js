@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { load as parseYaml } from 'js-yaml';
 
 /**
  * Post:
@@ -19,7 +19,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 function parseFrontmatter(raw) {
     const m = raw.match(FRONTMATTER_RE);
     if (!m) return { data: {}, content: raw };
-    return { data: yaml.load(m[1]) ?? {}, content: m[2] };
+    return { data: parseYaml(m[1]) ?? {}, content: m[2] };
 }
 
 export function getPosts() {
